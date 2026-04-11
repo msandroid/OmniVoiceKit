@@ -1,0 +1,5 @@
+After Core ML conversion, copy into the app bundle or pass a directory URL to OmniVoiceKit:
+- OmniVoice_LM.mlpackage
+- OmniVoice_Vocoder.mlpackage
+- OmniVoice_SpeakerEncoder.mlpackage
+- tokens.txt (symbol index pairs, one per line: "token 12345")
