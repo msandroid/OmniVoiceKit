@@ -2,10 +2,13 @@ import AVFoundation
 import CoreML
 import Foundation
 
-/// Decodes latent features to a 24 kHz mono waveform using the vocoder Core ML model.
+/// Decodes OmniVoice audio codes (8 codebooks × frames, 25 frames/s) to 24 kHz mono audio
+/// with the Higgs audio-tokenizer decoder exported as `OmniVoice_Vocoder.mlpackage`.
 public final class VocoderEngine: @unchecked Sendable {
+    static let minimumFrames = 8
+
     private let model: MLModel
-    private let outputSampleRate: Double
+    let outputSampleRate: Double
 
     public init(
         configuration: MLModelConfiguration,
@@ -16,40 +19,28 @@ public final class VocoderEngine: @unchecked Sendable {
         self.outputSampleRate = outputSampleRate
     }
 
-    public func decode(latent: MLMultiArray) async throws -> AVAudioPCMBuffer {
-        let latentName = Self.inputName(for: model, preferred: OmniVoiceModelNames.VocoderFeature.latent)
-        let features = [latentName: MLFeatureValue(multiArray: latent)]
-        let provider = try MLDictionaryFeatureProvider(dictionary: features)
-        let out = try await model.prediction(from: provider)
-
-        let audioName = Self.outputName(for: model, preferred: OmniVoiceModelNames.VocoderFeature.audio)
-        guard let audioArr = out.featureValue(for: audioName)?.multiArrayValue else {
-            if let first = out.featureNames.first,
-               let arr = out.featureValue(for: first)?.multiArrayValue {
-                return try Self.buffer(from: arr, sampleRate: outputSampleRate)
-            }
-            throw OmniVoiceError.unexpectedOutput("Missing audio output from vocoder.")
-        }
-        return try Self.buffer(from: audioArr, sampleRate: outputSampleRate)
-    }
-
-    private static func inputName(for model: MLModel, preferred: String) -> String {
-        let names = model.modelDescription.inputDescriptionsByName.keys
-        if names.contains(preferred) { return preferred }
-        return names.first ?? preferred
-    }
-
-    private static func outputName(for model: MLModel, preferred: String) -> String {
-        let names = model.modelDescription.outputDescriptionsByName.keys
-        if names.contains(preferred) { return preferred }
-        return names.first ?? preferred
-    }
-
-    private static func buffer(from array: MLMultiArray, sampleRate: Double) throws -> AVAudioPCMBuffer {
-        let floats = MLMultiArrayFactory.floats(from: array)
-        guard !floats.isEmpty else {
+    /// - Parameter codes: row-major `[codebook][frame]`, `8 × frames` values in `0..<1024`.
+    func decode(codes: [Int32], frames: Int) async throws -> [Float] {
+        let C = MaskedDecoder.codebooks
+        guard codes.count == C * frames, frames >= Self.minimumFrames else {
             throw OmniVoiceError.invalidLatentShape
         }
-        return try AudioProcessor.pcmBuffer(from: floats, sampleRate: sampleRate)
+        let input = try MLMultiArray(shape: [1, NSNumber(value: C), NSNumber(value: frames)], dataType: .int32)
+        let p = input.dataPointer.assumingMemoryBound(to: Int32.self)
+        for i in 0..<codes.count { p[i] = codes[i] }
+
+        let inputName = Self.name(in: model.modelDescription.inputDescriptionsByName.keys, preferred: OmniVoiceModelNames.VocoderFeature.codes)
+        let out = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: [inputName: MLFeatureValue(multiArray: input)]))
+        let outputName = Self.name(in: model.modelDescription.outputDescriptionsByName.keys, preferred: OmniVoiceModelNames.VocoderFeature.audio)
+        guard let audio = out.featureValue(for: outputName)?.multiArrayValue else {
+            throw OmniVoiceError.unexpectedOutput("Missing audio output from vocoder.")
+        }
+        let samples = MLMultiArrayFactory.floats(from: audio)
+        guard !samples.isEmpty else { throw OmniVoiceError.unexpectedOutput("Vocoder returned no samples.") }
+        return samples
+    }
+
+    private static func name(in names: Dictionary<String, MLFeatureDescription>.Keys, preferred: String) -> String {
+        names.contains(preferred) ? preferred : (names.first ?? preferred)
     }
 }

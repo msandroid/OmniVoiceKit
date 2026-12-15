@@ -16,4 +16,9 @@ struct VoiceAttributesTests {
         #expect(attrs.prompt.contains("male"))
         #expect(attrs.prompt.contains("low pitch"))
     }
+
+    @Test func structuredPromptUsesUpstreamInstructItems() {
+        let attrs = VoiceAttributes(gender: .female, age: .young, pitch: .normal, accent: "british accent")
+        #expect(attrs.prompt == "female, young adult, moderate pitch, british accent")
+    }
 }

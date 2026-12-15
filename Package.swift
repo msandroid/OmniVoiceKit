@@ -22,10 +22,7 @@ let package = Package(
         .testTarget(
             name: "OmniVoiceKitTests",
             dependencies: ["OmniVoiceKit"],
-            path: "Tests/OmniVoiceKitTests",
-            resources: [
-                .copy("Fixtures"),
-            ]
+            path: "Tests/OmniVoiceKitTests"
         ),
     ]
 )

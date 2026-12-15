@@ -1,24 +1,20 @@
 import Foundation
 
-/// File names and default Core ML feature names (adjust after `coremltools` export if needed).
+/// Files OmniVoiceKit loads from the model directory.
 public enum OmniVoiceModelNames {
-    public static let languageModelPackage = "OmniVoice_LM.mlpackage"
+    /// One step of upstream `OmniVoice.forward` (Qwen3 backbone + audio heads); exported by
+    /// `Scripts/export_omnivoice_coreml/export_generator_step.py` in TranslateBlue.
+    public static let generatorStepPackage = "OmniVoice_GeneratorStep.mlpackage"
+    /// Higgs audio tokenizer decoder: 8 × T codes → 24 kHz waveform.
     public static let vocoderPackage = "OmniVoice_Vocoder.mlpackage"
-    public static let speakerEncoderPackage = "OmniVoice_SpeakerEncoder.mlpackage"
-    public static let tokensFile = "tokens.txt"
+    /// Hugging Face `tokenizer.json` of the OmniVoice text tokenizer (Qwen2 byte-level BPE).
+    public static let tokenizerFile = "tokenizer.json"
 
-    /// LM I/O (template from implementation guide).
-    public enum LMFeature {
-        public static let noisyTokens = "noisy_tokens"
-        public static let textTokens = "text_tokens"
-        public static let timestep = "timestep"
-        public static let denoised = "denoised"
-        public static let speakerEmbedding = "speaker_embedding"
-        public static let instructTokens = "instruct_tokens"
-    }
+    /// Every file ``OmniVoiceKit/init(modelDirectory:computeUnits:)`` needs.
+    public static let requiredFiles = [generatorStepPackage, vocoderPackage, tokenizerFile]
 
     public enum VocoderFeature {
-        public static let latent = "latent"
+        public static let codes = "latent"
         public static let audio = "audio"
     }
 }

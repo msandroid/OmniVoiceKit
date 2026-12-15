@@ -1,4 +1,0 @@
-# symbol index
-a 1
-b 2
-ab 10
