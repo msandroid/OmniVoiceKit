@@ -1,5 +1,4 @@
-After Core ML conversion, copy into the app bundle or pass a directory URL to OmniVoiceKit:
-- OmniVoice_LM.mlpackage
-- OmniVoice_Vocoder.mlpackage
-- OmniVoice_SpeakerEncoder.mlpackage
-- tokens.txt (symbol index pairs, one per line: "token 12345")
+Pass a directory URL to OmniVoiceKit that contains:
+- OmniVoice_GeneratorStep.mlpackage  (TranslateBlue Scripts/export_omnivoice_coreml/export_generator_step.py)
+- OmniVoice_Vocoder.mlpackage        (Higgs audio-tokenizer decoder)
+- tokenizer.json                     (from the OmniVoice Hugging Face repo, e.g. drbaph/OmniVoice-bf16)

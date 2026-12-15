@@ -8,16 +8,18 @@ public struct VoiceAttributes: Sendable {
     }
 
     public enum Age: String, Sendable {
+        // Raw values are upstream OmniVoice instruct items (`_resolve_instruct`).
         case child
-        case young
-        case adult
+        case teenager
+        case young = "young adult"
+        case adult = "middle-aged"
         case elderly
     }
 
     public enum Pitch: String, Sendable {
         case veryLow = "very low pitch"
         case low = "low pitch"
-        case normal = "normal pitch"
+        case normal = "moderate pitch"
         case high = "high pitch"
         case veryHigh = "very high pitch"
     }

@@ -11,6 +11,7 @@ public enum OmniVoiceError: Error, Sendable, LocalizedError {
     case inferenceFailed(String)
     case unexpectedOutput(String)
     case invalidLatentShape
+    case unsupported(String)
 
     public var errorDescription: String? {
         switch self {
@@ -19,7 +20,7 @@ public enum OmniVoiceError: Error, Sendable, LocalizedError {
         case .modelLoadFailed(let message):
             return message
         case .tokenizerNotConfigured:
-            return "Tokenizer is not configured. Provide tokens.txt in the model directory."
+            return "Tokenizer is not configured. Provide tokenizer.json in the model directory."
         case .tokenizerFileMissing(let url):
             return "Tokenizer file missing: \(url.path)"
         case .tokenizeFailed(let message):
@@ -32,6 +33,8 @@ public enum OmniVoiceError: Error, Sendable, LocalizedError {
             return message
         case .invalidLatentShape:
             return "Latent tensor has an unexpected shape."
+        case .unsupported(let message):
+            return message
         }
     }
 }
